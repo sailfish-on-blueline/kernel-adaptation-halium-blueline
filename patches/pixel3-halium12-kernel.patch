@@ -57,6 +57,19 @@ index 038993d2..9904bff6 100644
  #include <linux/moduleparam.h>
  #include <linux/kernel.h>
  #include <linux/errno.h>
+diff --git a/fs/proc/root.c b/fs/proc/root.c
+index 1d68fcd9..b7d11f5d 100644
+--- a/fs/proc/root.c
++++ b/fs/proc/root.c
+@@ -117,7 +117,7 @@ static struct dentry *proc_mount(struct file_system_type *fs_type,
+ 			return ERR_PTR(-EPERM);
+ 	}
+ 
+-	sb = sget(fs_type, proc_test_super, proc_set_super, flags, ns);
++	sb = sget_userns(fs_type, proc_test_super, proc_set_super, flags, ns->user_ns, ns);
+ 	if (IS_ERR(sb))
+ 		return ERR_CAST(sb);
+ 
 diff --git a/include/linux/kallsyms.h b/include/linux/kallsyms.h
 index 6883e197..711a50f6 100644
 --- a/include/linux/kallsyms.h
@@ -99,3 +112,17 @@ index 6402b0d3..bff5dee8 100644
  
  struct sym_entry {
  	unsigned long long addr;
+diff --git a/security/smack/smack_lsm.c b/security/smack/smack_lsm.c
+index 47fef339..328f9b44 100644
+--- a/security/smack/smack_lsm.c
++++ b/security/smack/smack_lsm.c
+@@ -3625,6 +3625,9 @@ static int smack_setprocattr(struct task_struct *p, char *name,
+ 	if (p != current)
+ 		return -EPERM;
+ 
++	if (strcmp(name, "fscreate") == 0)
++		return size;
++
+ 	if (!smack_privileged(CAP_MAC_ADMIN) && list_empty(&tsp->smk_relabel))
+ 		return -EPERM;
+ 
